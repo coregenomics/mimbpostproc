@@ -9,14 +9,8 @@ before_script:
   - mkdir -vp $R_LIBS_USER
   - |
     cat <<EOF > .Rprofile
-    .install <- function(pkg, quiet = TRUE) {
-        if (! pkg %in% rownames(utils::installed.packages()))
-            utils::install.packages(pkg, quiet = quiet)
-    }
     local({
         .libPaths("$R_LIBS_USER")
-        .install("BiocManager")
-        options(repos = BiocManager::repositories())
     })
     EOF
 
@@ -32,6 +26,12 @@ pages:
       libcurl4-openssl-dev
     - |
       R -q --no-save <<EOF
+      .install <- function(pkg, quiet = TRUE) {
+          if (! pkg %in% rownames(installed.packages()))
+              install.packages(pkg, quiet = quiet)
+      }
+      .install("BiocManager")
+      options(repos = BiocManager::repositories())
       .install("devtools")
       install(dependencies = TRUE, quiet = TRUE, upgrade = TRUE)
       bookdown::render_book("_site.yml", output_dir = "public")
