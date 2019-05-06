@@ -11,7 +11,7 @@ before_script:
     cat <<EOF > .Rprofile
     .install <- function(pkg, quiet = TRUE) {
         if (! pkg %in% rownames(utils::installed.packages()))
-            install.packages(pkg, quiet = quiet)
+            utils::install.packages(pkg, quiet = quiet)
     }
     local({
         .libPaths("$R_LIBS_USER")
