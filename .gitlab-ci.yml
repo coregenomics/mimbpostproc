@@ -10,7 +10,7 @@ before_script:
   - |
     cat <<EOF > .Rprofile
     .install <- function(pkg, quiet = TRUE) {
-        if (! pkg %in% rownames(installed.packages()))
+        if (! pkg %in% rownames(utils::installed.packages()))
             install.packages(pkg, quiet = quiet)
     }
     local({
