@@ -33,6 +33,6 @@ pages:
       .install("BiocManager")
       options(repos = BiocManager::repositories())
       .install("devtools")
-      install(dependencies = TRUE, quiet = TRUE, upgrade = TRUE)
+      devtools::install(dependencies = TRUE, quiet = TRUE, upgrade = TRUE)
       bookdown::render_book("_site.yml", output_dir = "public")
       EOF
