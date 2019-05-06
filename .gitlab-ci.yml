@@ -1,0 +1,38 @@
+image: rocker/r-rmd
+
+cache:
+  paths:
+    - library/
+
+before_script:
+  - export R_LIBS_USER=$PWD/library
+  - mkdir -vp $R_LIBS_USER
+  - |
+    cat <<EOF > .Rprofile
+    .install <- function(pkg, quiet = TRUE) {
+        if (! pkg %in% rownames(installed.packages()))
+            install.packages(pkg, quiet = quiet)
+    }
+    local({
+        .libPaths("$R_LIBS_USER")
+        .install("BiocManager")
+        options(repos = BiocManager::repositories())
+    })
+    EOF
+
+pages:
+  stage: deploy
+  artifacts:
+    paths:
+      - public/
+  script:
+    # libssl and libcurl are required for devtools.
+    - apt -y -qq install
+      libssl-dev
+      libcurl-4-openssl-dev
+    - |
+      R -q --no-save <<EOF
+      .install("devtools")
+      install(dependencies = TRUE, quiet = TRUE, upgrade = TRUE)
+      bookdown::render_book("_site.yml", output_dir = "public")
+      EOF

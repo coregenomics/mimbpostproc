@@ -1,0 +1,16 @@
+Package: mimbpostproc
+Title: Supplementary Code for Methods in Molecular Biology Chapter
+Version: 0.0.0.9000
+Authors@R: 
+    person(given = "Pariksheet",
+           family = "Nanda",
+           role = c("aut", "cre"),
+           email = "pariksheet.nanda@uconn.edu",
+           comment = c(ORCID = "0000-0001-9726-4552"))
+Description: Examples of using R and command-line tools to process aligned
+    reads of publicly available nascent RNA PRO-seq, etc experimental data.
+License: CCBYSA-4.0
+Encoding: UTF-8
+LazyData: true
+Suggests:
+    bookdown
