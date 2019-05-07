@@ -1,1 +1,4 @@
+# Site output
 _book/
+# Bookdown cache
+_bookdown_files/
