@@ -19,9 +19,12 @@ pages:
   artifacts:
     paths:
       - public/
+  variables:
+    # Silence "Reading database ... x%" from apt-get install
+    DEBIAN_FRONTEND: noninteractive
   script:
     # libssl and libcurl are required for devtools.
-    - apt -y -qq install
+    - apt-get -qq install
       libssl-dev
       libcurl4-openssl-dev
     - |
