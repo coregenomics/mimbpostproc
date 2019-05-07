@@ -4,10 +4,8 @@ cache:
   paths:
     - library/
 
-variables:
-  R_LIBS_USER: $GIT_CLONE_PATH/library
-
 before_script:
+  - export R_LIBS_USER=$PWD/library
   - mkdir -vp $R_LIBS_USER
   - |
     cat <<EOF > .Rprofile
