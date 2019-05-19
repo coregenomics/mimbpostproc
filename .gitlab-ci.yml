@@ -24,6 +24,7 @@ pages:
     - apt-get -qq install
       libssl-dev
       libcurl4-openssl-dev
+      libxml2-dev
     - |
       R -q --no-save <<EOF
       .install <- function(pkg, quiet = TRUE) {
