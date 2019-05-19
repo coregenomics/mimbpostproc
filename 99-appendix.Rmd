@@ -1,0 +1,9 @@
+# (APPENDIX) Appendix {-}
+
+# Software versions
+
+The R session information when compiling this book is shown below:
+
+```{r sessionInfo}
+sessionInfo()
+```
