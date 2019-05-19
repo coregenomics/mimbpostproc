@@ -1,4 +1,8 @@
 # Site output
 _book/
+public/
 # Bookdown cache
 _bookdown_files/
+# Data
+*.RData
+*.bw

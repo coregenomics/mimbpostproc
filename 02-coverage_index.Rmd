@@ -1,0 +1,26 @@
+# Coverage index
+
+```{r cache = TRUE}
+load("reads_h3u.RData")
+load("hg19_mappable.RData")
+
+## Calculate total number of bases.
+chromosomes <- seqinfo(reads_h3u)
+bases <- sum(seqlengths(chromosomes))
+hg19_mappable_sum <- sum(hg19_mappable)
+
+## Calculate the total number of reads.
+reads_sum <- sum(score(reads_h3u))
+
+## Results.
+message(sprintf("Mappable bases in hg19: %2.2f%%",
+                100 * hg19_mappable_sum / bases))
+message(sprintf("Coverage index: %.5f",
+                reads_sum / hg19_mappable_sum))
+
+## TODO
+## - Plot splikiness of Human 3
+## - Compare coverage ratios of Human 2 draws: 1 and 2
+
+#library(Glimma) # Display correlations
+```

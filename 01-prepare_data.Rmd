@@ -1,0 +1,99 @@
+# Prepare data
+
+## Import reads
+
+Fetch accession data GSE85337 from
+https://doi.org/10.1038/s41559-017-0447-5
+
+```{r Import Human 3 untreated dataset, cache = TRUE}
+suppressPackageStartupMessages({
+  library(Biobase)     # cache
+  library(rtracklayer) # import
+})
+
+## Human 3 untreated
+strand <- c("plus", "minus")
+acc <- "GSM2265100"
+files <- paste0(acc, "_H3-U_", strand, ".bw")
+urls <- paste0("https://www.ncbi.nlm.nih.gov/geo/download/?acc=", acc,
+               "&format=file&file=", files)
+names(urls) <- files
+stopifnot(lengths(urls) == lengths(files))
+## Download files
+for (file in files)
+  if (! file.exists(file))
+    download.file(urls[file], file)
+## Read in the bigwig stranded files.
+reads_h3u <- sapply(files, import)
+## Assign strand.
+reads_h3u <- mendoapply(`strand<-`, reads_h3u, value = c("+", "-"))
+## Merge files into single GRanges.
+reads_h3u <- as(reads_h3u, "GRangesList")
+reads_h3u <- unlist(reads_h3u)
+names(reads_h3u) <- NULL
+score(reads_h3u) <- abs(score(reads_h3u))
+## Ensure scores were assigned to single bases.
+stopifnot(all(lengths(reads_h3u) == 1))
+## Assign genome.
+cache(hg19 <- Seqinfo(genome = "hg19"))
+seqinfo(reads_h3u) <- hg19[seqlevels(reads_h3u)]
+## Remove chrM.
+reads_h3u <- dropSeqlevels(reads_h3u, "chrM", pruning.mode = "coarse")
+## Save result.
+reads_h3u
+save(reads_h3u, file = "reads_h3u.RData")
+```
+
+## Import mappable file
+
+The unique mappable bedgraph file `hg19_30mers_unique.bedgraph` is
+~357 MB.  Therefore the data is not copied here and this code was
+originally evaluated on another computer.
+
+```{r Import hg19 mappable file, eval = FALSE}
+gr <- import("hg19_30mers_unique.bedgraph")
+## Split by chromosome.
+grl <- split(gr, seqnames(gr))
+## Sum bases by chromosome.
+hg19_mappable_with_chrM <- sum(width(grl))
+```
+
+```{r Save precomputed hg19 mappable base counts, echo = FALSE, cache = TRUE}
+## Result of running the above code snippet on another computer.
+hg19_mappable_with_chrM <- c(
+  chr1 = 186441034,
+  chr2 = 202743810,
+  chr3 = 168413802,
+  chr4 = 161454596,
+  chr5 = 151071234,
+  chr6 = 143927778,
+  chr7 = 127301292,
+  chr8 = 122737080,
+  chr9 = 93664393,
+  chr10 = 109624640,
+  chr11 = 111112975,
+  chr12 = 110492947,
+  chr13 = 83727115,
+  chr14 = 74782921,
+  chr15 = 65738949,
+  chr16 = 62371289,
+  chr17 = 61618104,
+  chr18 = 65296380,
+  chr19 = 41735937,
+  chr20 = 51210987,
+  chr21 = 29457297,
+  chr22 = 27292687,
+  chrM = 9991,
+  chrX = 118024355,
+  chrY = 10445200
+)
+```
+
+```{r Remove chrM from hg19 mappable base counts, cache = TRUE}
+## Remove chrM.
+chromosomes_no_chrM <- setdiff(names(hg19_mappable_with_chrM), "chrM")
+hg19_mappable <- hg19_mappable_with_chrM[chromosomes_no_chrM]
+## Save result.
+hg19_mappable
+save(hg19_mappable, file = "hg19_mappable.RData")
+```
