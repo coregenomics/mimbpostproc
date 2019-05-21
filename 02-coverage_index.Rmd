@@ -14,7 +14,6 @@ message(sprintf("Coverage index: %.5f", reads_sum / bases_sum))
 
 ## TODO
 ## - Plot splikiness of Human 3
-## - Compare coverage ratios of Human 2 draws: 1 and 2
 
 #library(Glimma) # Display correlations
 ```
