@@ -1,0 +1,26 @@
+# Read densities
+
+```{r Calculate promoter and gene body densities, cache = TRUE}
+load("reads_h3u.RData")
+load("genes_active.RData")
+
+genes_long <- genes_active[width(genes_active) > 500]
+message("Dropped ", length(genes_active) - length(genes_long), " of ",
+        length(genes_active), " genes that were < 500 bp long.")
+gene_promoters <- promoters(genes_long,
+                            upstream = 0,
+                            downstream = 250)
+gene_promoters
+gene_bodies <- psetdiff(genes_long,
+                        promoters(genes_long,
+                                  upstream = 0,
+                                  downstream = 500))
+gene_bodies
+```
+
+```{r Compare replicates, cache = TRUE}
+## TODO
+## - Compare gene body densities of Human 2 draws: 1 and 2
+
+# library(Glimma) # Display correlations
+```

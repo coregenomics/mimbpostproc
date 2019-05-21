@@ -1,8 +1,0 @@
-# Replicate correlation
-
-```{r Compare replicates, cache = TRUE}
-## TODO
-## - Compare gene body densities of Human 2 draws: 1 and 2
-
-# library(Glimma) # Display correlations
-```
