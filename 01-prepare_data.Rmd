@@ -44,6 +44,53 @@ reads_h3u
 save(reads_h3u, file = "reads_h3u.RData")
 ```
 
+## Generate TREs from dREG calls
+
+The dREG calls in this dataset are slightly unusual; they are single
+bases instead of ranges.  We have to run a few extra steps as
+mentioned in the paper to obtain ranges of transcription regulatory
+elements (TREs).
+
+```{r Generate Human untreated TRE calls from dREG, cache = TRUE}
+suppressPackageStartupMessages({
+  library(Biobase)     # cache
+  library(rtracklayer) # import
+})
+
+acc <- "GSE85337"
+file <- paste0(acc, "_H-U.TSS.bw")
+url <- paste0("https://www.ncbi.nlm.nih.gov/geo/download/?acc=", acc,
+              "&format=file&file=", file)
+if (! file.exists(file))
+    download.file(url, file)
+dreg <- import(file)
+## Assign genome.
+cache(hg19 <- Seqinfo(genome = "hg19"))
+seqinfo(dreg) <- hg19[seqlevels(dreg)]
+## Remove chrM.
+dreg <- dropSeqlevels(dreg, "chrM", pruning.mode = "coarse")
+## Subest TREs using 0.3 threshold per online methods of
+## doi:10.1038/s41559-017-0447-5
+dreg <- dreg[score(dreg) > 0.3]
+## Merge sites within 500 bp per online methods.
+hits <- distanceToNearest(dreg)
+hits <- hits[mcols(hits)$distance <= 500]
+ranges <- as(start(List(ranges(dreg[from(hits)]),
+                        ranges(dreg[to(hits)]))), "matrix")
+tre_merged <- GRanges(ranges =
+                          IRanges(start = apply(ranges, 2, min),
+                                  end = apply(ranges, 2, max)),
+                      seqnames = seqnames(dreg[from(hits)]))
+tre_merged <- reduce(tre_merged) # Remove duplicates.
+## Add remaining sites with no neighbors within 500 bp.
+dreg_far <- dreg[- from(hits)]
+score(dreg_far) <- NULL
+tre <- sort(c(tre_merged, dreg_far))
+## Save result.
+tre
+save(tre, file = "tre.RData")
+```
+
 ## Import mappable file
 
 The unique mappable bedgraph file `hg19_30mers_unique.bedgraph` is

@@ -1,1 +1,20 @@
 # Active genes
+
+```{r Subset to active genes, cache = TRUE}
+load("tre.RData")
+
+suppressPackageStartupMessages({
+    library(TxDb.Hsapiens.UCSC.hg19.knownGene)
+})
+
+## Extract genes from the hg19 annotations.
+genes_all <- sort(genes(TxDb.Hsapiens.UCSC.hg19.knownGene))
+genes_all
+## Classify a gene as active when it has any amount of overlap with a
+## transcription regulatory element (TRE).
+genes_active <- genes_all[genes_all %over% tre]
+genes_active
+message(sprintf("%.1f%% of annotated genes are active across all human untreated samples.",
+                100 * length(genes_active) / length(genes_all)))
+save(genes_active, file = "genes_active.RData")
+```
