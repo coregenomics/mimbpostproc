@@ -1,9 +1,10 @@
 # Prepare data
 
-## Import reads
+Fetch accession
+[GSE85337](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE85337)
+reads and regulatory regions.
 
-Fetch accession data GSE85337 from
-https://doi.org/10.1038/s41559-017-0447-5
+## Import reads
 
 ```{r Import Human 3 untreated dataset, cache = TRUE}
 suppressPackageStartupMessages({
@@ -46,10 +47,14 @@ save(reads_h3u, file = "reads_h3u.RData")
 
 ## Generate TREs from dREG calls
 
-The dREG calls in this dataset are slightly unusual; they are single
-bases instead of ranges.  We have to run a few extra steps as
-mentioned in the paper to obtain ranges of transcription regulatory
-elements (TREs).
+Ordinarily, one can use the dREG regions as the transcription
+regulatory elements (TREs) directly.
+
+However, the dREG calls in this dataset are slightly unusual; they are
+single bases instead of ranges to allow for CrossMap conversions
+across species.  We have to run a few extra steps mentioned [in the
+paper](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5957490/#S17title) to
+obtain TRE ranges from the single base calls.
 
 ```{r Generate Human untreated TRE calls from dREG, cache = TRUE}
 suppressPackageStartupMessages({
