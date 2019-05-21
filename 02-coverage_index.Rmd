@@ -14,6 +14,7 @@ message(sprintf("Coverage index: %.5f", reads_sum / bases_sum))
 
 ## TODO
 ## - Plot splikiness of Human 3
+##   - BACH2 gene (T-cell identity)
 
 #library(Glimma) # Display correlations
 ```
