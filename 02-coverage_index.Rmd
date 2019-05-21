@@ -5,10 +5,8 @@ load("reads_h3u.RData")
 
 ## Calculate total number of bases with a 3' read.
 bases_sum <- sum(width(reads_h3u))
-
 ## Calculate the total number of reads.
 reads_sum <- sum(score(reads_h3u))
-
 ## Result.
 message(sprintf("Coverage index: %.5f", reads_sum / bases_sum))
 
