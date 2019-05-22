@@ -17,7 +17,7 @@ summary(width(genes))
 
 ## Create tiles to generate count matrix.
 window_size <- 500
-windows <- slidingWindows(genes, window_size, window_size)
+windows <- tile(genes_plot, width = window_size)
 ## Create count matrix.
 scoreOverlaps <- function(gr, reads) {
     ol <- findOverlaps(gr, reads)
