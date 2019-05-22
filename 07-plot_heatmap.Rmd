@@ -1,0 +1,45 @@
+# Plot heatmap
+
+```{r Plot heatmap of plus strand cropped to median gene size, cache = TRUE}
+load("reads_h3u.RData")
+load("counts.RData")
+
+genes <- granges(counts$full)
+## Subset to positive strand.
+genes <- genes[strand(genes) == "+"]
+## Crop to median size to reduce plot width.
+summary(width(genes))
+genes_long <- genes
+width_median <- median(width(genes_long))
+width(genes) <- pmin(width(genes_long), as.integer(width_median))
+stopifnot(all(start(genes) == start(genes_long)))
+summary(width(genes))
+
+## Create tiles to generate count matrix.
+window_size <- 500
+windows <- slidingWindows(genes, window_size, window_size)
+## Create count matrix.
+scoreOverlaps <- function(gr, reads) {
+    ol <- findOverlaps(gr, reads)
+    mcols(ol)$score <- score(reads[to(ol)])
+    df <- tibble::as_tibble(as(ol, "DataFrame"))
+    df <- dplyr::group_by(df, queryHits)
+    df <- dplyr::summarize(df, score = sum(score))
+    score(gr) <- 0
+    score(gr[df$queryHits]) <- df$score
+    score(gr)
+}
+counts_list <- relist(scoreOverlaps(unlist(windows), reads_h3u), windows)
+mat <- as(counts_list, "matrix")
+## Sort by window counts.
+mat[is.na(mat)] <- 0
+mat <- mat[order(rowSums(mat)), ]
+tail(mat)[, 1:6]
+## Plot.
+image(x = 1:ncol(mat) * window_size,
+      y = 1:nrow(mat),
+      z = t(log2(mat + 1)),
+      main = "Human 3 untreated (+ strand)",
+      xlab = "Distance from TSS (bp)",
+      ylab = "Gene")
+```
