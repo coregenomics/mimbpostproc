@@ -1,20 +1,38 @@
-# Read densities
+# Read counts
 
 ```{r Calculate promoter and gene body densities, cache = TRUE}
 load("reads_h3u.RData")
 load("genes_active.RData")
 
 genes_long <- genes_active[width(genes_active) > 500]
+mcols(genes_long) <- NULL
 message("Dropped ", length(genes_active) - length(genes_long), " of ",
         length(genes_active), " genes that were < 500 bp long.")
+
+## Create a function to aggregate read overlaps.  We can't use
+## countOverlaps() directly, because we need to use the score().
+scoreOverlaps <- function(gr, reads) {
+    ol <- findOverlaps(gr, reads)
+    mcols(ol)$score <- score(reads[to(ol)])
+    df <- tibble::as_tibble(as(ol, "DataFrame"))
+    df <- dplyr::group_by(df, queryHits)
+    df <- dplyr::summarize(df, score = sum(score))
+    score(gr) <- 0
+    score(gr[df$queryHits]) <- df$score
+    score(gr)
+}
+
 gene_promoters <- promoters(genes_long,
                             upstream = 0,
                             downstream = 250)
+score(gene_promoters) <- scoreOverlaps(gene_promoters, reads_h3u)
 gene_promoters
 gene_bodies <- psetdiff(genes_long,
                         promoters(genes_long,
                                   upstream = 0,
                                   downstream = 500))
+## Aggregate reads that overlap this region.
+score(gene_bodies) <- scoreOverlaps(gene_bodies, reads_h3u)
 gene_bodies
 ```
 
