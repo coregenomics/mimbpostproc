@@ -34,6 +34,12 @@ gene_bodies <- psetdiff(genes_long,
 ## Aggregate reads that overlap this region.
 score(gene_bodies) <- scoreOverlaps(gene_bodies, reads_h3u)
 gene_bodies
+## Save results.
+score(genes_long) <- scoreOverlaps(genes_long, reads_h3u)
+counts <- GRangesList(full = genes_long,
+                      promoter = gene_promoters,
+                      body = gene_bodies)
+save(counts, file = "counts.RData")
 ```
 
 ```{r Compare replicates, cache = TRUE}
