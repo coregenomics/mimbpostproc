@@ -1,0 +1,15 @@
+# Read densities
+
+```{r Calculate read densities from counts and mappable regions, cache = TRUE}
+load("hg19_mappable.RData")
+load("counts.RData")
+
+## TODO
+```
+
+```{r Compare replicates, cache = TRUE}
+## TODO
+## - Compare gene body densities of Human 2 draws: 1 and 2
+
+# library(Glimma) # Display correlations
+```
