@@ -14,12 +14,11 @@ message("Dropped ", length(genes_active) - length(genes_long), " of ",
 scoreOverlaps <- function(gr, reads) {
     ol <- findOverlaps(gr, reads)
     mcols(ol)$score <- score(reads[to(ol)])
-    df <- tibble::as_tibble(as(ol, "DataFrame"))
-    df <- dplyr::group_by(df, queryHits)
-    df <- dplyr::summarize(df, score = sum(score))
-    score(gr) <- 0
-    score(gr[df$queryHits]) <- df$score
-    score(gr)
+    df <- as(ol, "DataFrame")
+    df <- aggregate(score ~ queryHits, df, sum)
+    score <- vector("integer", length(gr))
+    score[df$queryHits] <- df$score
+    score
 }
 
 gene_promoters <- promoters(genes_long,
