@@ -3,4 +3,5 @@ pagetitle: "PRO-seq"
 title: "Post Processing PRO-seq Nascent RNA Data"
 author: "Pariksheet Nanda"
 date: "`r Sys.Date()`"
+delete_merged_file: true
 ---
