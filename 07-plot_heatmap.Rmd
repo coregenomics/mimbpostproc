@@ -4,16 +4,17 @@
 load("reads_h3u.RData")
 load("counts.RData")
 
-genes <- granges(counts$full)
+genes_plot <- granges(counts$full)
 ## Subset to positive strand.
-genes <- genes[strand(genes) == "+"]
+genes_plot <- genes_plot[strand(genes_plot) == "+"]
 ## Crop to median size to reduce plot width.
-summary(width(genes))
-genes_long <- genes
-width_median <- median(width(genes_long))
-width(genes) <- pmin(width(genes_long), as.integer(width_median))
-stopifnot(all(start(genes) == start(genes_long)))
-summary(width(genes))
+summary(width(genes_plot))
+genes_plot_long <- genes_plot
+width_median <- median(width(genes_plot_long))
+width(genes_plot) <- pmin(width(genes_plot_long), as.integer(width_median))
+stopifnot(all(start(genes_plot) == start(genes_plot_long)))
+save(genes_plot, file = "genes_plot.RData")
+summary(width(genes_plot))
 
 ## Create tiles to generate count matrix.
 window_size <- 500
