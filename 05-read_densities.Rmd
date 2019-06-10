@@ -1,24 +1,28 @@
 # Read densities
 
 ```{r Calculate read densities from counts and mappable regions, cache = TRUE}
-load("hg19_mappable.RData")
+load("hg19_mappable_all.RData")
 load("counts.RData")
 
 densities <- unlist(counts)
 densities
-## Subtract unmappable regions.
-mappable <- setdiff(densities, hg19_mappable_all)
-mappable
 ## Sum all mappable bases for multiple overlaps.
-ol <- findOverlaps(densities, mappable)
-df <- as(ol, "DataFrame")
-df <-
-    aggregate(width(pintersect(mappable[subjectHits],
-                               densities[queryHits])) ~ queryHits, df, sum)
+ol <- findOverlapPairs(densities, hg19_mappable_all)
+ol_each <- width(pintersect(ol))
+ol_sum <- sapply(split(ol_each, names(first(ol))), sum)
+## Add mappable column.
+mcols(densities)$mappable <- 1
+names <- names(ol_sum)
+mcols(densities)[names, 2] <- ol_sum / width(densities[names])
+densities
 ## Add density column.
-col_mappable <- cbind(mcols(densities[df[, 1]]),
-                      mappable = df[, 2] / width(densities))
-mcols(densities) <- col_mappable
+mcols(densities) <-
+    transform(mcols(densities),
+              density_rpkb = score / (mappable *
+                                      width(densities) / 1000))
+## Save results.
+densities <- relist(densities, counts)
+save(densities, file = "densities.RData")
 ```
 
 ```{r Compare replicates, cache = TRUE}
