@@ -20,6 +20,7 @@ pages:
     paths:
       - public/
   script:
+    - apt-get update
     # libssl and libcurl are required for devtools.
     - apt-get -qq install
       libssl-dev
