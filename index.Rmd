@@ -2,3 +2,11 @@
 
 This online material complements the post-processing chapter in the
 Methods in Molecular Biology book.
+
+The R code favors brevity and simplicity for the reader to appreciate
+the underlying computations and avoids the use of packages.  Please
+see the book chapter for suggestions for publication ready R packages.
+
+Thank you to all the researchers who contributed:
+Ryan Drennan,
+Lauren Wainman
