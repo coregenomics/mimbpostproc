@@ -98,50 +98,30 @@ save(tre, file = "tre.RData")
 
 ## Import mappable file
 
-The unique mappable bedgraph file `hg19_30mers_unique.bedgraph` is
-~357 MB.  Therefore the data is not copied here and this code was
-originally evaluated on another computer.
+The unique mappable bedgraph file `hg19_30mers_unique.bedgraph` was
+generated on another computer and has been uploaded to Zenodo
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.3236288.svg)](https://doi.org/10.5281/zenodo.3236288)
 
-```{r Import hg19 mappable file, eval = FALSE}
-gr <- import("hg19_30mers_unique.bedgraph")
+
+```{r Import precomputed hg19 30-mer mappable file, cache = TRUE}
+suppressPackageStartupMessages({
+  library(rtracklayer) # import
+})
+
+url <-"https://zenodo.org/record/3236288/files/hg19_30mers_unique.bedgraph.gz"
+file <- basename(url)
+if (! file.exists(file))
+    download.file(url, file)
+
+hg19_mappable_all <- import(file)
+seqinfo(hg19_mappable_all) <- hg19[seqlevels(hg19_mappable_all)]
+## Save result.
+hg19_mappable_all
+save(hg19_mappable_all, file = "hg19_mappable_all.RData")
 ## Split by chromosome.
-grl <- split(gr, seqnames(gr))
+grl <- split(hg19_mappable_all, seqnames(hg19_mappable_all))
 ## Sum bases by chromosome.
 hg19_mappable_with_chrM <- sum(width(grl))
-```
-
-```{r Save precomputed hg19 mappable base counts, echo = FALSE, cache = TRUE}
-## Result of running the above code snippet on another computer.
-hg19_mappable_with_chrM <- c(
-  chr1 = 186441034,
-  chr2 = 202743810,
-  chr3 = 168413802,
-  chr4 = 161454596,
-  chr5 = 151071234,
-  chr6 = 143927778,
-  chr7 = 127301292,
-  chr8 = 122737080,
-  chr9 = 93664393,
-  chr10 = 109624640,
-  chr11 = 111112975,
-  chr12 = 110492947,
-  chr13 = 83727115,
-  chr14 = 74782921,
-  chr15 = 65738949,
-  chr16 = 62371289,
-  chr17 = 61618104,
-  chr18 = 65296380,
-  chr19 = 41735937,
-  chr20 = 51210987,
-  chr21 = 29457297,
-  chr22 = 27292687,
-  chrM = 9991,
-  chrX = 118024355,
-  chrY = 10445200
-)
-```
-
-```{r Remove chrM from hg19 mappable base counts, cache = TRUE}
 ## Remove chrM.
 chromosomes_no_chrM <- setdiff(names(hg19_mappable_with_chrM), "chrM")
 hg19_mappable <- hg19_mappable_with_chrM[chromosomes_no_chrM]

@@ -4,7 +4,21 @@
 load("hg19_mappable.RData")
 load("counts.RData")
 
-## TODO
+densities <- unlist(counts)
+densities
+## Subtract unmappable regions.
+mappable <- setdiff(densities, hg19_mappable_all)
+mappable
+## Sum all mappable bases for multiple overlaps.
+ol <- findOverlaps(densities, mappable)
+df <- as(ol, "DataFrame")
+df <-
+    aggregate(width(pintersect(mappable[subjectHits],
+                               densities[queryHits])) ~ queryHits, df, sum)
+## Add density column.
+col_mappable <- cbind(mcols(densities[df[, 1]]),
+                      mappable = df[, 2] / width(densities))
+mcols(densities) <- col_mappable
 ```
 
 ```{r Compare replicates, cache = TRUE}
