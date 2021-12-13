@@ -129,3 +129,70 @@ hg19_mappable <- hg19_mappable_with_chrM[chromosomes_no_chrM]
 hg19_mappable
 save(hg19_mappable, file = "hg19_mappable.RData")
 ```
+
+## Import timecourse reads
+
+```{r Import Human 3 untreated dataset, cache = TRUE}
+suppressPackageStartupMessages({
+  library(Biobase)     # cache
+  library(rtracklayer) # import
+  library(TxDb.Hsapiens.UCSC.hg18.knownGene)
+  library(org.Hs.eg.db)
+})
+
+## E2 time course.
+acc <- "GSE27463"
+file <- paste0(acc, "_wiggleFiles.tar.gz")
+url <- paste0("https://www.ncbi.nlm.nih.gov/geo/download/?acc=", acc,
+              "&format=file&file=", file)
+names(url) <- file
+## Download tar file.
+if (! file.exists(file))
+    download.file(url[file], file)
+## Extract.
+files <- utils::untar(file, list = TRUE)
+if (! all(file.exists(files)))
+    untar(file)
+times <- gsub("E2([^m]+)m_.+", "\\1", files)
+strands <- ifelse(grepl("Plus", files), "+", "-")
+order <- order(as.integer(times), strands)
+files <- files[order]
+times <- times[order]
+strands <- strands[order]
+
+## Only read in gene of interest.
+genes_all <- sort(genes(TxDb.Hsapiens.UCSC.hg18.knownGene))
+## Add column of the common gene symbol for figure 1B in the paper
+## DOI: 10.1186/s12859-015-0656-3
+mcols(genes_all)$symbol <- select(org.Hs.eg.db,
+                                  keys = names(genes_all),
+                                  keytype = "ENTREZID",
+                                  columns = "SYMBOL")$SYMBOL
+gene <- genes_all[genes_all$symbol %in% "LHX4"]
+gene <- keepStandardChromosomes(gene)
+stopifnot(length(gene) == 1)
+## Save result.
+gene
+save(gene, file = "gene.RData")
+## Add 10 kb on both sides of the gene.
+which <- gene + 1e4
+
+## Read in the wiggle stranded files.
+strand <- runValue(strand(which))
+files_gene <- files[strands == strand]
+reads_tc <- sapply(files_gene, import, which = which)
+## Assign strand.
+reads_tc <- mendoapply(`strand<-`, reads_tc, value = strand)
+## Name timepoints.
+times_gene <- times[strands == strand]
+names(reads_tc) <- times_gene
+## Convert from UCSCData to GRanges.
+reads_tc <- as(endoapply(reads_tc, as, "GRanges"), "GRangesList")
+## Ensure scores were assigned to 50 basepairs.
+all(unique(sapply(reads_tc, width)) == 50)
+## Remove non-standard chromosomes.
+reads_tc <- endoapply(reads_tc, keepStandardChromosomes)
+## Save result.
+reads_tc
+save(reads_tc, file = "reads_tc.RData")
+```

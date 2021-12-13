@@ -1,0 +1,57 @@
+# Calculate polymerase wave
+
+```{r Calculate polymerase wave, cache = TRUE}
+load("reads_tc.RData")
+load("gene.RData")
+
+suppressPackageStartupMessages({
+    library(groHMM)        # polymeraseWave
+    library(GenomicRanges) # width
+    library(BiocParallel)  # bpok
+})
+
+## Process pairs of data.
+names <- names(reads_tc)
+pairs_mat <- rbind(names[-length(names)],
+                   names[-1])
+pairs <- apply(pairs_mat, MARGIN = 2, paste, collapse = "-")
+
+## Clip reads to remove spikiness for better fit.
+max <- 5
+reads_clip <- unlist(reads_tc)
+score <- score(reads_clip)
+score[score > max] <- max
+score(reads_clip) <- score
+reads_clip <- relist(reads_clip, reads_tc)
+stopifnot(range(score(unlist(reads_clip))) == c(0, max))
+
+## Collect all results; many will not converge or distributions may
+## fail to fit.
+bpresult <-
+    apply(pairs_mat, MARGIN = 2, function(pair) {
+        ## Mammalian approximate polymerase speed (basepairs per minute).
+        approxDist <- min(100 * diff(as.integer(pair)),
+                          width(gene))
+        ## Run HMM.
+        polymeraseWave(reads1 = reads_clip[[pair[1]]],
+                       reads2 = reads_clip[[pair[2]]],
+                       genes = gene,
+                       ## genes = gene + 2e3,
+                       ## size = 1e3,
+                       approxDist = approxDist,
+                       progress = FALSE)
+    })
+## Label timepoint pairs.
+names(bpresult) <- apply(pairs_mat, MARGIN = 2, paste, collapse = "-")
+bpresult
+## Collect converged results.
+converged <- sapply(bpresult, bpok)
+converged
+waves <- unlist(List(bpresult))
+empty <- unlist(GRangesList(waves[converged]))[0]
+waves[! converged] <- empty
+waves
+
+## Save results.
+save(waves, file = "waves.RData")
+```

@@ -14,5 +14,9 @@ Encoding: UTF-8
 LazyData: true
 Suggests:
     bookdown,
+    groHMM,
     rtracklayer,
+    TxDb.Hsapiens.UCSC.hg18.knownGene,
     TxDb.Hsapiens.UCSC.hg19.knownGene
+Remotes:
+    github::coregenomics/groHMM@1.99.x
