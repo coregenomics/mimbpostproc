@@ -142,9 +142,9 @@ suppressPackageStartupMessages({
 
 ## E2 time course.
 acc <- "GSE27463"
-file <- paste0(acc, "_wiggleFiles.tar.gz")
+file <- paste0(acc, "_RAW.tar")
 url <- paste0("https://www.ncbi.nlm.nih.gov/geo/download/?acc=", acc,
-              "&format=file&file=", file)
+              "&format=file")
 names(url) <- file
 ## Download tar file.
 if (! file.exists(file))
@@ -153,12 +153,10 @@ if (! file.exists(file))
 files <- utils::untar(file, list = TRUE)
 if (! all(file.exists(files)))
     untar(file)
-times <- gsub("E2([^m]+)m_.+", "\\1", files)
-strands <- ifelse(grepl("Plus", files), "+", "-")
-order <- order(as.integer(times), strands)
+times <- gsub(".+[.]([0-9]+)m[.].+", "\\1", files)
+order <- order(as.integer(times))
 files <- files[order]
 times <- times[order]
-strands <- strands[order]
 
 ## Only read in gene of interest.
 genes_all <- sort(genes(TxDb.Hsapiens.UCSC.hg18.knownGene))
@@ -177,22 +175,55 @@ save(gene, file = "gene.RData")
 ## Add 10 kb on both sides of the gene.
 which <- gene + 1e4
 
-## Read in the wiggle stranded files.
-strand <- runValue(strand(which))
-files_gene <- files[strands == strand]
-reads_tc <- sapply(files_gene, import, which = which)
-## Assign strand.
-reads_tc <- mendoapply(`strand<-`, reads_tc, value = strand)
-## Name timepoints.
-times_gene <- times[strands == strand]
-names(reads_tc) <- times_gene
-## Convert from UCSCData to GRanges.
-reads_tc <- as(endoapply(reads_tc, as, "GRanges"), "GRangesList")
-## Ensure scores were assigned to 50 basepairs.
-all(unique(sapply(reads_tc, width)) == 50)
+## Create a function to aggregate read overlaps.  We can't use
+## countOverlaps() directly, because we need to use the score().
+scoreOverlaps <- function(gr, reads) {
+    ol <- findOverlaps(gr, reads)
+    mcols(ol)$score <- score(reads[to(ol)])
+    df <- as(ol, "DataFrame")
+    df <- aggregate(score ~ queryHits, df, sum)
+    score <- vector("integer", length(gr))
+    score[df$queryHits] <- df$score
+    score
+}
+
+## Read in the bed stranded files.
+reads_tc <- sapply(files, import, which = which)
+## Name by timepoint.
+names(reads_tc) <- times
+## Merge replicates.
+reads_tc <- unlist(List(reads_tc))
+reads_tc <- split(reads_tc, names(reads_tc))
+reads_tc <- reads_tc[order(as.integer(names(reads_tc)))]
+reads_tc <- endoapply(reads_tc, setNames, NULL)
+grl <- unique(reads_tc)
+grl <- endoapply(grl, `mcols<-`, value = NULL)
+scores <- mapply(scoreOverlaps, grl, reads_tc)
+gr <- unlist(grl)
+score(gr) <- unlist(scores)
+grl <- relist(gr, scores)
+grl <- endoapply(grl, setNames, NULL)
+reads_tc <- grl
+stopifnot(isDisjoint(reads_tc))
+## Ensure scores were assigned to single bases.
+stopifnot(all(lengths(unlist(reads_tc)) == 1))
 ## Remove non-standard chromosomes.
 reads_tc <- endoapply(reads_tc, keepStandardChromosomes)
 ## Save result.
 reads_tc
 save(reads_tc, file = "reads_tc.RData")
+
+## Read in chromosome 22 of the steady state gene activity for
+## calibrating groHMM.
+chr22 <- as(seqinfo(gene)["chr22"], "GRanges")
+reads_cal <- sapply(files[grepl("160m", files)], import, which = chr22)
+reads_cal <- sort(unlist(List(setNames(reads_cal, NULL))))
+gr <- unique(granges(reads_cal))
+score(gr) <- scoreOverlaps(gr, reads_cal)
+stopifnot(isDisjoint(gr))
+reads_cal <- keepStandardChromosomes(gr)
+save(reads_cal, file = "reads_cal.RData")
+
+## Clean up memory.
+rm(gr, grl)
 ```

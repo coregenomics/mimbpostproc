@@ -1,0 +1,57 @@
+# Plot groHMM boundaries
+
+```{r Plot groHMM boundaries, cache = TRUE}
+load("reads_tc.RData")
+load("gene.RData")
+load("calls.RData")
+
+suppressPackageStartupMessages({
+    library(Gviz)
+})
+
+## Display 50 basepair aggregated reads and HMM waves.
+ylim <- range(score(unlist(reads_tc)))
+ylim
+tracks_reads <-
+    mapply(function(x, name, range)
+        DataTrack(x,
+                  start = start(range), end = end(range),
+                  name = name, ylim = ylim),
+        x = reads_tc, name = names(reads_tc), range = range(reads_tc))
+tracks_hmms <-
+    mapply(function(x, name) GeneRegionTrack(x, name = name),
+           x = waves, name = names(waves))
+## Interleave 2 lists of unequal length
+## https://stackoverflow.com/a/56091192
+interleave <- function(l1, l2) {
+    seq <- seq_len(min(length(l1), length(l2)))
+    c(rbind(l1[seq],
+            l2[seq]),
+      l1[-seq],
+      l2[-seq])
+}
+order <- interleave(names(tracks_reads), names(tracks_hmms))
+tracks_reads_hmms <- c(tracks_reads, tracks_hmms)[order]
+## Remove empty HMM tracks.
+tracks_reads_hmms <- tracks_reads_hmms[lengths(tracks_reads_hmms) > 0]
+
+## Display where the gene is on the chromosome using an ideogram.
+chromosome <- runValue(unlist(seqnames(reads_tc)))
+range <- reduce(unlist(reads_tc))
+track_ideo <- IdeogramTrack(genome = "hg18",
+                            chromosome = chromosome,
+                            start = start(range),
+                            end = end(range))
+
+## Display the annotated gene.
+track_gene <-
+    GeneRegionTrack(gene, name = gene$symbol,
+                    transcriptAnnotation = "symbol", shape = "arrow")
+
+## Plot all the tracks together with axis track scale bars.
+plotTracks(c(track_ideo,
+             GenomeAxisTrack(),
+             track_gene,
+             GenomeAxisTrack(scale = 1e4),
+             tracks_reads_hmms))
+```

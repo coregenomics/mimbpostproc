@@ -10,13 +10,14 @@ suppressPackageStartupMessages({
 })
 
 ## Display 50 basepair aggregated reads and HMM waves.
+ylim <- range(score(unlist(reads_tc)))
+ylim
 tracks_reads <-
     mapply(function(x, name, range)
-        DataTrack(keepStandardChromosomes(x),
+        DataTrack(x,
                   start = start(range), end = end(range),
-                  name = name, type = "l",
-                  ylim = range(score(unlist(reads_tc)))),
-           x = reads_tc, name = names(reads_tc), range = reduce(reads_tc))
+                  name = name, ylim = ylim),
+        x = reads_tc, name = names(reads_tc), range = range(reads_tc))
 tracks_hmms <-
     mapply(function(x, name) GeneRegionTrack(x, name = name),
            x = waves, name = names(waves))
@@ -35,8 +36,8 @@ tracks_reads_hmms <- c(tracks_reads, tracks_hmms)[order]
 tracks_reads_hmms <- tracks_reads_hmms[lengths(tracks_reads_hmms) > 0]
 
 ## Display where the gene is on the chromosome using an ideogram.
-chromosome <- runValue(unlist(seqnames(reads_tc)))
-range <- reduce(unlist(reads_tc))
+chromosome <- as.character(seqnames(range(unlist(reads_tc))))
+range <- range(unlist(reads_tc))
 track_ideo <- IdeogramTrack(genome = "hg18",
                             chromosome = chromosome,
                             start = start(range),

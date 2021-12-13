@@ -1,0 +1,74 @@
+# Calculate groHMM boundaries
+
+```{r Calculate groHMM boundaries, cache = TRUE}
+load("reads_cal.RData")
+load("reads_tc.RData")
+load("gene.RData")
+
+suppressPackageStartupMessages({
+    library(TxDb.Hsapiens.UCSC.hg18.knownGene)
+    library(groHMM)        # detectTranscripts, makeConsensusAnnotations
+    library(BiocParallel)  # bpok
+})
+
+## The parameters to vary.
+logTansformTransitionProb <- c(-50, -100, -200, -300)
+varProbNontranscribedReads <- c(5, 10, 15)
+## Create the parameter matrix.
+tune <- expand.grid(LtProbB = logTansformTransitionProb,
+                    UTS = varProbNontranscribedReads)
+
+## Calibrate on a single, short chromosome, chr22.
+genes_all <- keepStandardChromosomes(
+    sort(genes(TxDb.Hsapiens.UCSC.hg18.knownGene)),
+    pruning.mode = "coarse")
+genes_chr22 <- genes_all[seqnames(genes_all) == "chr22"]
+## The genes overlap, so we'll have to create a non-overlapping
+## consensus annotation set.
+stopifnot(! isDisjoint(genes_chr22))
+consensus <- makeConsensusAnnotations(genes_chr22)
+calibrate <- function(reads, LtProbB, UTS, consensus) {
+    ## Run HMM and compare GRanges against known annotations.
+    capture.output(hmm <- detectTranscripts(reads = reads, LtProbB = LtProbB,
+                                            UTS = UTS),
+                   file = "/dev/null")
+    comparison <- evaluateHMMInAnnotations(hmm$transcripts, consensus)
+    comparison$eval
+}
+## Run a parameter sweep with our grid of tuning values.
+system.time(
+    sweep <-
+        mcmapply(
+            FUN = calibrate,
+            LtProbB = tune$LtProbB,
+            UTS = tune$UTS,
+            MoreArgs = list(reads = reads_cal[score(reads_cal) > 0],
+                            consensus = consensus),
+            mc.cores = parallel::detectCores()))
+sweep
+
+## Choose parameters to minimize errors.
+index <- which.min(sweep["total", ])
+message("Fewest errors:")
+unlist(sweep[, index])
+## Set values of LtProbB and UTS.
+attach(tune[index, ])
+LtProbB
+UTS
+
+## Run groHMM.
+calls <- GRangesList()
+for (i in seq_along(reads_tc)) {
+    system.time(capture.output(
+        hmm <- detectTranscripts(
+            reads = reads_tc[[i]],
+            LtProbB = LtProbB,
+            UTS = UTS),
+        file = "/dev/null")
+    )
+    calls[[names(reads_tc)[i]]] <- hmm$transcripts
+}
+calls
+## Save results.
+save(calls, file = "calls.RData")
+```

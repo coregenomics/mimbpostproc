@@ -16,14 +16,27 @@ pairs_mat <- rbind(names[-length(names)],
                    names[-1])
 pairs <- apply(pairs_mat, MARGIN = 2, paste, collapse = "-")
 
-## Clip reads to remove spikiness for better fit.
-max <- 5
-reads_clip <- unlist(reads_tc)
-score <- score(reads_clip)
-score[score > max] <- max
-score(reads_clip) <- score
-reads_clip <- relist(reads_clip, reads_tc)
-stopifnot(range(score(unlist(reads_clip))) == c(0, max))
+## Create a function to aggregate read overlaps.  We can't use
+## countOverlaps() directly, because we need to use the score().
+scoreOverlaps <- function(gr, reads) {
+    ol <- findOverlaps(gr, reads)
+    mcols(ol)$score <- score(reads[to(ol)])
+    df <- as(ol, "DataFrame")
+    df <- aggregate(score ~ queryHits, df, sum)
+    score <- vector("integer", length(gr))
+    score[df$queryHits] <- df$score
+    score
+}
+
+## The HMM expects dense reads.
+gr_dense <- unlist(tile(setNames(gene + 1e4, NULL), width = 1))
+scores <- lapply(reads_tc, scoreOverlaps, gr = gr_dense)
+reads_dense <- GRangesList()
+for (i in seq_along(scores)) {
+    time <- names(reads_tc)[i]
+    reads_dense[[time]] <- gr_dense
+    score(reads_dense[[time]]) <- scores[[i]]
+}
 
 ## Collect all results; many will not converge or distributions may
 ## fail to fit.
@@ -33,11 +46,10 @@ bpresult <-
         approxDist <- min(100 * diff(as.integer(pair)),
                           width(gene))
         ## Run HMM.
-        polymeraseWave(reads1 = reads_clip[[pair[1]]],
-                       reads2 = reads_clip[[pair[2]]],
+        polymeraseWave(reads1 = reads_dense[[pair[1]]],
+                       reads2 = reads_dense[[pair[2]]],
                        genes = gene,
-                       ## genes = gene + 2e3,
-                       ## size = 1e3,
+                       size = 1e3,
                        approxDist = approxDist,
                        progress = FALSE)
     })
