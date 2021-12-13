@@ -132,7 +132,7 @@ save(hg19_mappable, file = "hg19_mappable.RData")
 
 ## Import timecourse reads
 
-```{r Import Human 3 untreated dataset, cache = TRUE}
+```{r Import timecourse reads, cache = TRUE}
 suppressPackageStartupMessages({
   library(Biobase)     # cache
   library(rtracklayer) # import
