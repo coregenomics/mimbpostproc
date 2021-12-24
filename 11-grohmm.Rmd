@@ -1,12 +1,12 @@
 # Calculate groHMM boundaries
 
 ```{r Calculate groHMM boundaries, cache = TRUE}
-load("reads_cal.RData")
-load("reads_tc.RData")
+load("reads_chr7.RData")
+load("genes.RData")
 load("gene.RData")
 
 suppressPackageStartupMessages({
-    library(TxDb.Hsapiens.UCSC.hg18.knownGene)
+    library(TxDb.Hsapiens.UCSC.hg19.knownGene)
     library(groHMM)        # detectTranscripts, makeConsensusAnnotations
     library(BiocParallel)  # bpok
 })
@@ -18,15 +18,24 @@ varProbNontranscribedReads <- c(5, 10, 15)
 tune <- expand.grid(LtProbB = logTansformTransitionProb,
                     UTS = varProbNontranscribedReads)
 
-## Calibrate on a single, short chromosome, chr22.
-genes_all <- keepStandardChromosomes(
-    sort(genes(TxDb.Hsapiens.UCSC.hg18.knownGene)),
-    pruning.mode = "coarse")
-genes_chr22 <- genes_all[seqnames(genes_all) == "chr22"]
-## The genes overlap, so we'll have to create a non-overlapping
+## Calibrate on our single chromosome and timepoint.
+reads_cal <- reads_chr7[["40"]]
+## Calibrate on transcripts in that chromosome.
+tx_cal <- transcripts(TxDb.Hsapiens.UCSC.hg19.knownGene,
+                      columns = "gene_id")
+tx_cal <- subset(tx_cal, seqnames %in% seqnames(reads_cal))
+## For thse demo reads that are clipped, we also need to clip our
+## transcripts.
+tx_cal <- tx_cal[tx_cal %over% granges(reads_cal)]
+## The transcripts overlap, so we'll have to create a non-overlapping
 ## consensus annotation set.
-stopifnot(! isDisjoint(genes_chr22))
-consensus <- makeConsensusAnnotations(genes_chr22)
+if (isDisjoint(tx_cal)) {
+    consensus <- tx_cal
+} else {
+    time <- system.time(
+        consensus <- makeConsensusAnnotations(tx_cal))
+}
+time
 calibrate <- function(reads, LtProbB, UTS, consensus) {
     ## Run HMM and compare GRanges against known annotations.
     capture.output(hmm <- detectTranscripts(reads = reads, LtProbB = LtProbB,
@@ -36,15 +45,16 @@ calibrate <- function(reads, LtProbB, UTS, consensus) {
     comparison$eval
 }
 ## Run a parameter sweep with our grid of tuning values.
-system.time(
-    sweep <-
-        mcmapply(
-            FUN = calibrate,
-            LtProbB = tune$LtProbB,
-            UTS = tune$UTS,
-            MoreArgs = list(reads = reads_cal[score(reads_cal) > 0],
-                            consensus = consensus),
-            mc.cores = parallel::detectCores()))
+time <-
+    system.time(
+        sweep <-
+            mapply(
+                FUN = calibrate,
+                LtProbB = tune$LtProbB,
+                UTS = tune$UTS,
+                MoreArgs = list(reads = reads_cal,
+                                consensus = consensus)))
+time # Takes about half an hour with a single CPU core.
 sweep
 
 ## Choose parameters to minimize errors.
@@ -58,15 +68,16 @@ UTS
 
 ## Run groHMM.
 calls <- GRangesList()
-for (i in seq_along(reads_tc)) {
-    system.time(capture.output(
+for (i in seq_along(reads_chr7)) {
+    time <- system.time(capture.output(
         hmm <- detectTranscripts(
-            reads = reads_tc[[i]],
+            reads = reads_chr7[[i]],
             LtProbB = LtProbB,
             UTS = UTS),
         file = "/dev/null")
-    )
-    calls[[names(reads_tc)[i]]] <- hmm$transcripts
+        )
+    time
+    calls[[names(reads_chr7)[i]]] <- hmm$transcripts
 }
 calls
 ## Save results.

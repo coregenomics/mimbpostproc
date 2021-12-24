@@ -1,7 +1,7 @@
 # Plot polymerase wave
 
 ```{r Plot polymerase wave, cache = TRUE}
-load("reads_tc.RData")
+load("hist_chr7.RData")
 load("gene.RData")
 load("waves.RData")
 
@@ -9,18 +9,36 @@ suppressPackageStartupMessages({
     library(Gviz)
 })
 
-## Display 50 basepair aggregated reads and HMM waves.
-ylim <- range(score(unlist(reads_tc)))
-ylim
+## Show 10 kb around the gene of interest.
+grange <- granges(gene) + 1e4
+
+## Use DataTrack instead of AlignmentsTrack, because the
+## AlignmentsTrack smoothing makes the data hard to see and cannot be
+## turned off: https://support.bioconductor.org/p/113298/#113366
+##
+## Subset histogram to the display range.
+hist_ol <- subsetByOverlaps(unlist(hist_chr7), grange)
+hist_ol <- split(hist_ol, names(hist_ol))
+## Calculate max count for consistent scale across histrogram tracks.
+ylim <- c(0, max(unlist(sapply(hist_ol, score), use.names = FALSE)))
 tracks_reads <-
-    mapply(function(x, name, range)
-        DataTrack(x,
-                  start = start(range), end = end(range),
-                  name = name, ylim = ylim),
-        x = reads_tc, name = names(reads_tc), range = range(reads_tc))
-tracks_hmms <-
-    mapply(function(x, name) GeneRegionTrack(x, name = name),
-           x = waves, name = names(waves))
+    mapply(function(range, name, grange) {
+        DataTrack(range = subset(range, strand %in% strand(grange)),
+                  start = start(granges),
+                  end = end(grange),
+                  type = "h",
+                  name = name,
+                  ylim = ylim)
+    }, #
+    range = hist_ol,
+    name = names(hist_chr7),
+    MoreArgs = list(grange = grange))
+tracks_hmms <- list(
+    GeneRegionTrack(waves,
+                    name = names(waves),
+                    fill = "#0080ff", # Match Gviz:::.getPlottingFeatures()
+                    transcriptannotation = "rate"))
+names(tracks_hmms) <- names(waves)
 ## Interleave 2 lists of unequal length
 ## https://stackoverflow.com/a/56091192
 interleave <- function(l1, l2) {
@@ -32,16 +50,13 @@ interleave <- function(l1, l2) {
 }
 order <- interleave(names(tracks_reads), names(tracks_hmms))
 tracks_reads_hmms <- c(tracks_reads, tracks_hmms)[order]
-## Remove empty HMM tracks.
-tracks_reads_hmms <- tracks_reads_hmms[lengths(tracks_reads_hmms) > 0]
 
 ## Display where the gene is on the chromosome using an ideogram.
-chromosome <- as.character(seqnames(range(unlist(reads_tc))))
-range <- range(unlist(reads_tc))
-track_ideo <- IdeogramTrack(genome = "hg18",
+chromosome <- as.character(seqnames(gene))
+track_ideo <- IdeogramTrack(genome = "hg19",
                             chromosome = chromosome,
-                            start = start(range),
-                            end = end(range))
+                            start = start(grange),
+                            end = end(grange))
 
 ## Display the annotated gene.
 track_gene <-

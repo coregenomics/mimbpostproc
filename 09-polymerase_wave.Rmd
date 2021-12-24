@@ -1,7 +1,7 @@
 # Calculate polymerase wave
 
 ```{r Calculate polymerase wave, cache = TRUE}
-load("reads_tc.RData")
+load("reads_chr7.RData")
 load("gene.RData")
 
 suppressPackageStartupMessages({
@@ -10,54 +10,34 @@ suppressPackageStartupMessages({
     library(BiocParallel)  # bpok
 })
 
-## Process pairs of data.
-names <- names(reads_tc)
-pairs_mat <- rbind(names[-length(names)],
-                   names[-1])
-pairs <- apply(pairs_mat, MARGIN = 2, paste, collapse = "-")
+## The HMM requires guessing the distance travelled.  Eyeball the data
+## and choose a transcription rate, here 100 basepairs per minute, and
+## multiply with the timepoint interval.
+time_minutes <- as.integer(names(reads_chr7))
+tx_rate_bpm <- 100
+approxDist <- tx_rate_bpm * diff(time_minutes)
+## In this experiment, we do not expect the distance to exceed the
+## gene length.
+approxDist <- min(approxDist, width(gene))
+message("Running HMM on ", paste(time_minutes, collapse = " and "),
+        " minute timepoints expecting ", approxDist,
+        " bp of polymerase movement.")
 
-## Create a function to aggregate read overlaps.  We can't use
-## countOverlaps() directly, because we need to use the score().
-scoreOverlaps <- function(gr, reads) {
-    ol <- findOverlaps(gr, reads)
-    mcols(ol)$score <- score(reads[to(ol)])
-    df <- as(ol, "DataFrame")
-    df <- aggregate(score ~ queryHits, df, sum)
-    score <- vector("integer", length(gr))
-    score[df$queryHits] <- df$score
-    score
-}
-
-## The HMM expects dense reads.
-gr_dense <- unlist(tile(setNames(gene + 1e4, NULL), width = 1))
-scores <- lapply(reads_tc, scoreOverlaps, gr = gr_dense)
-reads_dense <- GRangesList()
-for (i in seq_along(scores)) {
-    time <- names(reads_tc)[i]
-    reads_dense[[time]] <- gr_dense
-    score(reads_dense[[time]]) <- scores[[i]]
-}
-
-## Collect all results; many will not converge or distributions may
-## fail to fit.
+## Run HMM.
+##
+## Collect unknown bpresult of HMM results which may find a wave, but
+## also the HMM may not converge or the distribution may fail to fit.
 bpresult <-
-    apply(pairs_mat, MARGIN = 2, function(pair) {
-        ## Mammalian approximate polymerase speed (basepairs per minute).
-        approxDist <- min(100 * diff(as.integer(pair)),
-                          width(gene))
-        ## Run HMM.
-        polymeraseWave(reads1 = reads_dense[[pair[1]]],
-                       reads2 = reads_dense[[pair[2]]],
-                       genes = gene,
-                       size = 1e3,
-                       approxDist = approxDist,
-                       progress = FALSE)
-    })
+    polymeraseWave(reads1 = reads_chr7[[1]],
+                   reads2 = reads_chr7[[2]],
+                   genes = gene,
+                   approxDist = approxDist)
+
 ## Label timepoint pairs.
-names(bpresult) <- apply(pairs_mat, MARGIN = 2, paste, collapse = "-")
+names(bpresult) <- paste(time_minutes, collapse = "-")
 bpresult
 ## Collect converged results.
-converged <- sapply(bpresult, bpok)
+converged <- bpok(bpresult)
 converged
 waves <- unlist(List(bpresult))
 empty <- unlist(GRangesList(waves[converged]))[0]
